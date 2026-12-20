@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced I/O Spooling Simulator</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #eef2f7;
+    color: #1e293b;
+    padding: 22px;
+}
+
+.container {
+    max-width: 1250px;
+    margin: auto;
+}
+
+header {
+    background: linear-gradient(120deg, #172554, #2563eb);
+    color: white;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+header h1 { margin-bottom: 10px; }
+header p { color: #dbeafe; line-height: 1.6; }
+
+.panel {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 10px #0000000b;
+}
+
+h3 {
+    color: #172554;
+    margin-bottom: 17px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+.stat-card h2 {
+    color: #2563eb;
+    font-size: 30px;
+    margin-bottom: 7px;
+}
+
+.main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    margin-bottom: 12px;
+    font-size: 15px;
+    background: white;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 7px;
+    font-size: 14px;
+}
+
+button {
+    border: none;
+    padding: 11px 15px;
+    border-radius: 7px;
+    color: white;
+    cursor: pointer;
+    margin: 4px 3px 4px 0;
+    font-size: 13px;
+}
+
+button:hover { opacity: .85; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+
+.add-btn { background: #2563eb; width: 100%; }
+.start-btn { background: #16a34a; }
+.pause-btn { background: #d97706; }
+.reset-btn { background: #dc2626; }
+.device-btn { background: #475569; }
+.cancel-btn { background: #dc2626; padding: 7px 10px; }
+
+.queue-item {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+    padding: 13px;
+    margin-bottom: 10px;
+    border-radius: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.queue-item small, .completed small {
+    color: #64748b;
+    line-height: 1.8;
+}
+
+.badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.printer {
+    background: #f1f5f9;
+    padding: 22px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.printer-icon {
+    font-size: 65px;
+    margin-bottom: 10px;
+}
+
+.printer-status {
+    font-weight: bold;
+    color: #2563eb;
+    margin: 10px;
+}
+
+.progress-bg {
+    height: 17px;
+    background: #cbd5e1;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 15px 0;
+}
+
+.progress {
+    height: 100%;
+    width: 0%;
+    background: #16a34a;
+    transition: width .3s;
+}
+
+.completed {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 7px;
+}
+
+.cancelled {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    padding: 12px;
+    margin-bottom: 10px;
+    border-radius: 7px;
+}
+
+.empty {
+    color: #94a3b8;
+    text-align: center;
+    padding: 18px;
+}
+
+.storage-bg {
+    height: 17px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+.storage-bar {
+    height: 100%;
+    background: #2563eb;
+    width: 0%;
+    transition: width .3s;
+}
+
+.metric-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 10px;
+}
+
+.log {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.log-item {
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+}
+
+.log-item small { color: #64748b; }
+
+.info {
+    background: #eff6ff;
+    padding: 18px;
+    border-radius: 10px;
+    line-height: 1.8;
+}
+
+@media(max-width: 800px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media(max-width: 450px) {
+    body { padding: 10px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>🖨 Advanced I/O Spooling Simulator</h1>
+    <p>Operating Systems | Interactive Print Queue Management</p>
+    <p>Visualize FIFO scheduling, spool storage and I/O processing</p>
+</header>
+
+<!-- DASHBOARD -->
+
+<div class="stats">
+    <div class="stat-card">
+        <h2 id="pendingCount">0</h2>
+        <p>Pending Jobs</p>
+    </div>
+
+    <div class="stat-card">
+        <h2 id="printingCount">0</h2>
+        <p>Printing Jobs</p>
+    </div>
+
+    <div class="stat-card">
+        <h2 id="completedCount">0</h2>
+        <p>Completed Jobs</p>
+    </div>
+
+    <div class="stat-card">
+        <h2 id="cancelledCount">0</h2>
+        <p>Cancelled Jobs</p>
+    </div>
+</div>
+
+<div class="main-grid">
+
+<!-- JOB SUBMISSION -->
+
+<div class="panel">
+    <h3>➕ Submit Print Job</h3>
+
+    <label>Document Name</label>
+    <input type="text" id="jobName"
+           placeholder="Enter document name">
+
+    <label>Number of Pages</label>
+    <input type="number" id="pages"
+           min="1" max="100"
+           placeholder="Enter pages (1-100)">
+
+    <button class="add-btn" onclick="addJob()">
+        Add Job to Spool Queue
+    </button>
+
+    <br><br>
+
+    <h3>⚙ Simulation Controls</h3>
+
+    <button class="start-btn" onclick="startSimulation()">
+        ▶ Start
+    </button>
+
+    <button class="pause-btn" onclick="pauseSimulation()">
+        ⏸ Pause / Resume
+    </button>
+
+    <button class="device-btn" onclick="togglePrinter()"
+            id="deviceButton">
+        Printer Offline
+    </button>
+
+    <button class="reset-btn" onclick="resetSimulation()">
+        ↻ Reset
+    </button>
+</div>
+
+<!-- PRINTER -->
+
+<div class="panel">
+    <h3>🖨 Printer Status</h3>
+
+    <div class="printer">
+        <div class="printer-icon">🖨️</div>
+
+        <p class="printer-status" id="printerStatus">
+            Printer Idle
+        </p>
+
+        <p id="currentJob">No job is being processed</p>
+
+        <div class="progress-bg">
+            <div class="progress" id="progressBar"></div>
+        </div>
+
+        <p id="progressText">0% Completed</p>
+        <p id="pageText">Page 0 / 0</p>
+
+        <button class="cancel-btn"
+                id="cancelCurrent"
+                onclick="cancelCurrentJob()"
+                style="display:none">
+            Cancel Current Job
+        </button>
+    </div>
+
+    <div class="metric-row">
+        <span>Simulation Time</span>
+        <b id="simTime">0 sec</b>
+    </div>
+
+    <div class="metric-row">
+        <span>Printer Availability</span>
+        <b id="availability">Online</b>
+    </div>
+</div>
+
+</div>
+
+<div class="main-grid">
+
+<!-- QUEUE -->
+
+<div class="panel">
+    <h3>📋 Spooling Queue (FIFO)</h3>
+
+    <div id="queueList">
+        <div class="empty">No pending jobs</div>
+    </div>
+</div>
+
+<!-- STORAGE -->
+
+<div class="panel">
+    <h3>💾 Spool Storage Management</h3>
+
+    <p>Storage Capacity: <b>200 pages</b></p>
+
+    <div class="storage-bg">
+        <div class="storage-bar" id="storageBar"></div>
+    </div>
+
+    <p id="storageText">0 / 200 pages used</p>
+
+    <div class="info" style="margin-top:15px">
+        Spool storage temporarily holds print jobs
+        until they are processed by the printer.
+    </div>
+</div>
+
+</div>
+
+<div class="main-grid">
+
+<!-- COMPLETED -->
+
+<div class="panel">
+    <h3>✅ Completed Jobs</h3>
+
+    <div id="completedList">
+        <div class="empty">No completed jobs</div>
+    </div>
+</div>
+
+<!-- CANCELLED -->
+
+<div class="panel">
+    <h3>❌ Cancelled Jobs</h3>
+
+    <div id="cancelledList">
+        <div class="empty">No cancelled jobs</div>
+    </div>
+</div>
+
+</div>
+
+<div class="main-grid">
+
+<!-- PERFORMANCE -->
+
+<div class="panel">
+    <h3>📊 Performance Analysis</h3>
+
+    <div class="metric-row">
+        <span>Average Waiting Time</span>
+        <b id="avgWaiting">0 sec</b>
+    </div>
+
+    <div class="metric-row">
+        <span>Average Turnaround Time</span>
+        <b id="avgTurnaround">0 sec</b>
+    </div>
+
+    <div class="metric-row">
+        <span>Throughput</span>
+        <b id="throughput">0 jobs/sec</b>
+    </div>
+
+    <div class="metric-row">
+        <span>Total Jobs Submitted</span>
+        <b id="totalSubmitted">0</b>
+    </div>
+</div>
+
+<!-- ACTIVITY LOG -->
+
+<div class="panel">
+    <h3>📝 System Activity Log</h3>
+
+    <div class="log" id="activityLog">
+        <div class="empty">No activities yet</div>
+    </div>
+</div>
+
+</div>
+
+<!-- EXPLANATION -->
+
+<div class="panel info">
+    <h3>📚 Working Principle</h3>
+
+    <p><b>1. Job Submission:</b> Users submit print jobs.</p>
+    <p><b>2. Spooling:</b> Jobs are stored temporarily in the spool queue.</p>
+    <p><b>3. FIFO Scheduling:</b> The first submitted job is selected first.</p>
+    <p><b>4. I/O Processing:</b> The printer processes one page per simulation second.</p>
+    <p><b>5. Completion:</b> Finished jobs move to completed history.</p>
+    <p><b>6. Cancellation:</b> Pending or active jobs can be cancelled.</p>
+    <p><b>7. Device Failure:</b> Printer can be taken offline and restored.</p>
+    <p><b>8. Performance:</b> Waiting time, turnaround time and throughput are calculated.</p>
+</div>
+
+</div>
+
+<script>
+
+// =====================================
+// 1. GLOBAL VARIABLES
+// =====================================
+
+let queue = [];
+let completed = [];
+let cancelled = [];
+
+let currentJob = null;
+
+let timer = null;
+let paused = false;
+let printerOnline = true;
+
+let jobID = 1;
+let simTime = 0;
+
+const STORAGE_CAPACITY = 200;
+
+// =====================================
+// 2. ACTIVITY LOG
+// =====================================
+
+function logActivity(message) {
+
+    const log = document.getElementById("activityLog");
+
+    const item = document.createElement("div");
+    item.className = "log-item";
+
+    const time = document.createElement("small");
+    time.textContent = "Time " + simTime + " sec";
+
+    const detail = document.createElement("div");
+    detail.textContent = message;
+
+    item.append(time, detail);
+    log.prepend(item);
+
+}
+
+// =====================================
+// 3. STORAGE CALCULATION
+// =====================================
+
+function getUsedStorage() {
+
+    let used = queue.reduce((total, job) => {
+        return total + job.pages;
+    }, 0);
+
+    if (currentJob !== null) {
+        used += currentJob.pages;
+    }
+
+    return used;
+
+}
+
+// =====================================
+// 4. ADD JOB
+// =====================================
+
+function addJob() {
+
+    const name = document.getElementById("jobName")
+                         .value.trim();
+
+    const pages = Number(
+        document.getElementById("pages").value
+    );
+
+    if (name === "" ||
+        !Number.isInteger(pages) ||
+        pages < 1 ||
+        pages > 100) {
+
+        alert("Enter a valid document name and pages between 1 and 100.");
+        return;
+    }
+
+    if (getUsedStorage() + pages > STORAGE_CAPACITY) {
+
+        alert("Spool storage is full! Cannot accept this job.");
+        logActivity("Job rejected because spool storage is full.");
+        return;
+    }
+
+    const job = {
+        id: jobID++,
+        name: name,
+        pages: pages,
+        processedPages: 0,
+        arrivalTime: simTime,
+        startTime: null,
+        completionTime: null,
+        waitingTime: 0,
+        turnaroundTime: 0
+    };
+
+    queue.push(job);
+
+    document.getElementById("jobName").value = "";
+    document.getElementById("pages").value = "";
+
+    logActivity("Job " + job.id + " submitted: " + name);
+
+    render();
+
+}
+
+// =====================================
+// 5. START SIMULATION
+// =====================================
+
+function startSimulation() {
+
+    if (timer !== null) {
+        alert("Simulation is already running. Use Pause / Resume.");
+        return;
+    }
+
+    if (queue.length === 0 && currentJob === null) {
+        alert("Add print jobs before starting.");
+        return;
+    }
+
+    paused = false;
+
+    timer = setInterval(processJob, 1000);
+
+    logActivity("Simulation started.");
+
+    render();
+
+}
+
+// =====================================
+// 6. PAUSE / RESUME
+// =====================================
+
+function pauseSimulation() {
+
+    if (timer === null) {
+        alert("Start the simulation first.");
+        return;
+    }
+
+    paused = !paused;
+
+    logActivity(paused ?
+        "Simulation paused." :
+        "Simulation resumed.");
+
+    render();
+
+}
+
+// =====================================
+// 7. PRINTER ONLINE / OFFLINE
+// =====================================
+
+function togglePrinter() {
+
+    printerOnline = !printerOnline;
+
+    logActivity(printerOnline ?
+        "Printer is now ONLINE." :
+        "Printer is now OFFLINE.");
+
+    render();
+
+}
+
+// =====================================
+// 8. FIFO JOB PROCESSING
+// =====================================
+
+function processJob() {
+
+    if (paused) return;
+
+    simTime++;
+
+    if (!printerOnline) {
+        render();
+        return;
+    }
+
+    // Select first job from queue
+
+    if (currentJob === null) {
+
+        if (queue.length === 0) {
+
+            clearInterval(timer);
+            timer = null;
+
+            logActivity("All print jobs completed.");
+
+            render();
+            return;
+        }
+
+        currentJob = queue.shift();
+
+        currentJob.startTime = simTime;
+
+        currentJob.waitingTime =
+            currentJob.startTime - currentJob.arrivalTime;
+
+        logActivity("Printing started: " + currentJob.name);
+
+    }
+
+    // Process one page per second
+
+    currentJob.processedPages++;
+
+    // Check job completion
+
+    if (currentJob.processedPages >= currentJob.pages) {
+
+        currentJob.completionTime = simTime;
+
+        currentJob.turnaroundTime =
+            currentJob.completionTime -
+            currentJob.arrivalTime;
+
+        completed.push(currentJob);
+
+        logActivity("Job completed: " + currentJob.name);
+
+        currentJob = null;
+
+    }
+
+    render();
+
+}
+
+// =====================================
+// 9. CANCEL PENDING JOB
+// =====================================
+
+function cancelJob(id) {
+
+    const index = queue.findIndex(job => job.id === id);
+
+    if (index === -1) return;
+
+    const job = queue.splice(index, 1)[0];
+
+    cancelled.push(job);
+
+    logActivity("Pending job cancelled: " + job.name);
+
+    render();
+
+}
+
+// =====================================
+// 10. CANCEL CURRENT JOB
+// =====================================
+
+function cancelCurrentJob() {
+
+    if (currentJob === null) return;
+
+    cancelled.push(currentJob);
+
+    logActivity("Current job cancelled: " + currentJob.name);
+
+    currentJob = null;
+
+    render();
+
+}
+
+// =====================================
+// 11. CREATE JOB CARD
+// =====================================
+
+function createJobCard(job, type) {
+
+    const card = document.createElement("div");
+
+    card.className = type;
+
+    const name = document.createElement("b");
+    name.textContent = job.name;
+
+    const details = document.createElement("small");
+
+    details.textContent =
+        "Job ID: " + job.id +
+        " | Pages: " + job.pages;
+
+    card.append(
+        name,
+        document.createElement("br"),
+        details
+    );
+
+    return card;
+
+}
+
+// =====================================
+// 12. RENDER INTERFACE
+// =====================================
+
+function render() {
+
+    // Pending queue
+
+    const queueList = document.getElementById("queueList");
+
+    queueList.innerHTML = "";
+
+    if (queue.length === 0) {
+
+        queueList.innerHTML =
+            '<div class="empty">No pending jobs</div>';
+
+    } else {
+
+        queue.forEach((job, index) => {
+
+            const item = document.createElement("div");
+            item.className = "queue-item";
+
+            const details = document.createElement("div");
+
+            const name = document.createElement("b");
+            name.textContent = job.name;
+
+            const small = document.createElement("small");
+
+            small.textContent =
+                "Job ID: " + job.id +
+                " | " + job.pages + " pages";
+
+            const position = document.createElement("div");
+
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = "Queue " + (index + 1);
+
+            const cancel = document.createElement("button");
+            cancel.className = "cancel-btn";
+            cancel.textContent = "Cancel";
+
+            cancel.addEventListener("click", () => {
+                cancelJob(job.id);
+            });
+
+            details.append(
+                name,
+                document.createElement("br"),
+                small
+            );
+
+            position.append(badge, cancel);
+
+            item.append(details, position);
+
+            queueList.appendChild(item);
+
+        });
+
+    }
+
+    // Completed jobs
+
+    const completedList =
+        document.getElementById("completedList");
+
+    completedList.innerHTML = "";
+
+    if (completed.length === 0) {
+
+        completedList.innerHTML =
+            '<div class="empty">No completed jobs</div>';
+
+    } else {
+
+        completed.slice().reverse().forEach(job => {
+
+            completedList.appendChild(
+                createJobCard(job, "completed")
+            );
+
+        });
+
+    }
+
+    // Cancelled jobs
+
+    const cancelledList =
+        document.getElementById("cancelledList");
+
+    cancelledList.innerHTML = "";
+
+    if (cancelled.length === 0) {
+
+        cancelledList.innerHTML =
+            '<div class="empty">No cancelled jobs</div>';
+
+    } else {
+
+        cancelled.slice().reverse().forEach(job => {
+
+            cancelledList.appendChild(
+                createJobCard(job, "cancelled")
+            );
+
+        });
+
+    }
+
+    // Dashboard counts
+
+    document.getElementById("pendingCount").textContent =
+        queue.length;
+
+    document.getElementById("printingCount").textContent =
+        currentJob ? 1 : 0;
+
+    document.getElementById("completedCount").textContent =
+        completed.length;
+
+    document.getElementById("cancelledCount").textContent =
+        cancelled.length;
+
+    // Storage display
+
+    const used = getUsedStorage();
+
+    document.getElementById("storageBar").style.width =
+        (used / STORAGE_CAPACITY * 100) + "%";
+
+    document.getElementById("storageText").textContent =
+        used + " / " + STORAGE_CAPACITY + " pages used";
+
+    // Printer availability
+
+    document.getElementById("availability").textContent =
+        printerOnline ? "Online" : "Offline";
+
+    document.getElementById("deviceButton").textContent =
+        printerOnline ? "Printer Offline" : "Printer Online";
+
+    // Printer status
+
+    let status;
+
+    if (!printerOnline) {
+        status = "Printer Offline";
+    } else if (paused) {
+        status = "Simulation Paused";
+    } else if (currentJob !== null) {
+        status = "Printing in Progress";
+    } else if (timer !== null) {
+        status = queue.length > 0 ?
+            "Waiting for Next Job" : "All Jobs Completed";
+    } else {
+        status = "Printer Idle";
+    }
+
+    document.getElementById("printerStatus").textContent =
+        status;
+
+    // Current job display
+
+    const progressBar =
+        document.getElementById("progressBar");
+
+    const progressText =
+        document.getElementById("progressText");
+
+    const pageText =
+        document.getElementById("pageText");
+
+    const currentText =
+        document.getElementById("currentJob");
+
+    const cancelButton =
+        document.getElementById("cancelCurrent");
+
+    if (currentJob !== null) {
+
+        const progress =
+            (currentJob.processedPages / currentJob.pages) * 100;
+
+        currentText.textContent =
+            "Document: " + currentJob.name;
+
+        progressBar.style.width = progress + "%";
+
+        progressText.textContent =
+            Math.round(progress) + "% Completed";
+
+        pageText.textContent =
+            "Page " + currentJob.processedPages +
+            " / " + currentJob.pages;
+
+        cancelButton.style.display = "inline-block";
+
+    } else {
+
+        currentText.textContent =
+            "No job is being processed";
+
+        progressBar.style.width = "0%";
+
+        progressText.textContent = "0% Completed";
+
+        pageText.textContent = "Page 0 / 0";
+
+        cancelButton.style.display = "none";
+
+    }
+
+    // Simulation clock
+
+    document.getElementById("simTime").textContent =
+        simTime + " sec";
+
+    // Performance calculations
+
+    const totalWaiting = completed.reduce(
+        (sum, job) => sum + job.waitingTime, 0
+    );
+
+    const totalTurnaround = completed.reduce(
+        (sum, job) => sum + job.turnaroundTime, 0
+    );
+
+    const avgWaiting = completed.length ?
+        totalWaiting / completed.length : 0;
+
+    const avgTurnaround = completed.length ?
+        totalTurnaround / completed.length : 0;
+
+    const throughput = simTime > 0 ?
+        completed.length / simTime : 0;
+
+    document.getElementById("avgWaiting").textContent =
+        avgWaiting.toFixed(2) + " sec";
+
+    document.getElementById("avgTurnaround").textContent =
+        avgTurnaround.toFixed(2) + " sec";
+
+    document.getElementById("throughput").textContent =
+        throughput.toFixed(3) + " jobs/sec";
+
+    document.getElementById("totalSubmitted").textContent =
+        jobID - 1;
+
+}
+
+// =====================================
+// 13. RESET SIMULATION
+// =====================================
+
+function resetSimulation() {
+
+    if (timer !== null) {
+        clearInterval(timer);
+    }
+
+    timer = null;
+
+    queue = [];
+    completed = [];
+    cancelled = [];
+
+    currentJob = null;
+
+    paused = false;
+    printerOnline = true;
+
+    jobID = 1;
+    simTime = 0;
+
+    document.getElementById("activityLog").innerHTML =
+        '<div class="empty">No activities yet</div>';
+
+    logActivity("Simulation reset.");
+
+    render();
+
+}
+
+// =====================================
+// 14. INITIALIZE
+// =====================================
+
+render();
+
+</script>
+
+</body>
+</html>
